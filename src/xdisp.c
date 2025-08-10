@@ -497,6 +497,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "fontset.h"
 #include "blockinput.h"
 #include "xwidget.h"
+#include "stp.h"
 #ifdef HAVE_WINDOW_SYSTEM
 #include TERM_HEADER
 #endif /* HAVE_WINDOW_SYSTEM */
@@ -16839,7 +16840,9 @@ text_outside_line_unchanged_p (struct window *w,
 void
 redisplay (void)
 {
+  stp_redisplay_begin ();
   redisplay_internal ();
+  stp_redisplay_end ();
 }
 
 

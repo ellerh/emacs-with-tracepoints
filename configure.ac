@@ -806,6 +806,17 @@ else
 fi
 AC_SUBST([PROFILING_CFLAGS])
 
+AC_ARG_WITH([tracepoints],
+  AS_HELP_STRING([--with-tracepoints={no|lttng|printf}],
+                 [compile emacs with static tracepoints.
+                  Useful to debug low-level performance issues.]),
+  [case "$with_tracepoints" in
+     no|lttng|printf) ;;
+     *) AC_MSG_ERROR([--with-tracepoints=$with_tracepoints is invalid;
+  this option's value should be 'no', 'lttng' or 'printf'.]) ;;
+   esac],
+  [with_tracepoints=no])
+
 AC_ARG_ENABLE([autodepend],
 [AS_HELP_STRING([--enable-autodepend],
 		[automatically generate dependencies to .h-files.
@@ -4114,6 +4125,36 @@ case $with_file_notification,$NOTIFY_OBJ in
        fi
     fi ;;
 esac
+
+case "$with_tracepoints" in
+  no) ;;
+  *) AC_DEFINE(HAVE_TRACEPOINTS, 1,
+               [Define to enable static tracepoints.]) ;;
+esac
+
+case $with_tracepoints in
+  no)
+    STP_OBJ="stp.o"
+    STP_LIBS= ;;
+  lttng)
+    AC_CHECK_HEADER(
+      [lttng/tracepoint.h],
+      [AC_CHECK_LIB([lttng-ust], [lttng_ust_strerror],
+        [AC_DEFINE(HAVE_LTTNG, 1, [Define if the lttng library is present])
+	 STP_LIBS="-llttng-ust"
+	 STP_OBJ="stp.o stp-lttng.o"],
+	[AC_MSG_FAILURE([test for lttng library failed])])],
+      [AC_MSG_FAILURE([test for lttng header failed])]) ;;
+  printf)
+    AC_DEFINE(HAVE_STP_PRINTF, 1,
+              [Define to enable printf based tracepoints.])
+    STP_OBJ="stp.o stp-printf.o"
+    STP_LIBS= ;;
+  *) AC_MSG_ERROR([--with-tracepoints=$with_tracepoints not implemented]) ;;
+esac
+
+AC_SUBST([STP_OBJ])
+AC_SUBST([STP_LIBS])
 
 AS_IF([test "$opsys" != "haiku"], [
  dnl kqueue is available on BSD-like systems and Haiku, but Haiku's
@@ -7658,6 +7699,7 @@ AS_ECHO(["  Does Emacs use -lXaw3d?                                 ${HAVE_XAW3D
   Does Emacs support the portable dumper?                 ${with_pdumper}
   Which dumping strategy does Emacs use?                  ${with_dumping}
   Does Emacs have native lisp compiler?                   ${HAVE_NATIVE_COMP}
+  Is Emacs being built with static tracepoints?           ${with_tracepoints}
   Does Emacs use version 2 of the X Input Extension?      ${HAVE_XINPUT2}
   Does Emacs generate a smaller-size Japanese dictionary? ${with_small_ja_dic}
 "])

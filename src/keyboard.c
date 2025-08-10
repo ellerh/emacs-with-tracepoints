@@ -44,6 +44,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "atimer.h"
 #include "process.h"
 #include "menu.h"
+#include "stp.h"
 
 #ifdef HAVE_TEXT_CONVERSION
 #include "textconv.h"
@@ -1336,8 +1337,11 @@ command_loop_1 (void)
       /* Note that the value cell will never directly contain nil
 	 if the symbol is a local variable.  */
       if (!NILP (Vpost_command_hook) && !NILP (Vrun_hooks))
-	safe_run_hooks_maybe_narrowed (Qpost_command_hook,
-				       XWINDOW (selected_window));
+	{
+	  stp_post_command_hook_2 ();
+	  safe_run_hooks_maybe_narrowed (Qpost_command_hook,
+					 XWINDOW (selected_window));
+	}
 
       /* If displaying a message, resize the echo area window to fit
 	 that message's size exactly.  */
@@ -1506,6 +1510,7 @@ command_loop_1 (void)
       Vthis_command = cmd;
       Vreal_this_command = cmd;
 
+      stp_pre_command_hook_2 ();
       safe_run_hooks_maybe_narrowed (Qpre_command_hook,
 				     XWINDOW (selected_window));
 
@@ -1560,6 +1565,7 @@ command_loop_1 (void)
       last_point_position = last_pt;
       kset_last_prefix_arg (current_kboard, Vcurrent_prefix_arg);
 
+      stp_post_command_hook_2 ();
       safe_run_hooks_maybe_narrowed (Qpost_command_hook,
 				     XWINDOW (selected_window));
 
@@ -4633,6 +4639,7 @@ timer_start_idle (void)
   if (timespec_valid_p (timer_idleness_start_time))
     return;
 
+  stp_timer_start_idle ();
   timer_idleness_start_time = current_timespec ();
   timer_last_idleness_start_time = timer_idleness_start_time;
 
@@ -4645,6 +4652,7 @@ timer_start_idle (void)
 static void
 timer_stop_idle (void)
 {
+  stp_timer_stop_idle ();
   timer_idleness_start_time = invalid_timespec ();
 }
 
@@ -4656,6 +4664,7 @@ timer_resume_idle (void)
   if (timespec_valid_p (timer_idleness_start_time))
     return;
 
+  stp_timer_resume_idle ();
   timer_idleness_start_time = timer_last_idleness_start_time;
 }
 
@@ -4809,6 +4818,7 @@ timer_check_2 (Lisp_Object timers, Lisp_Object idle_timers)
 
 	      specbind (Qinhibit_quit, Qt);
 
+	      stp_timer_event_handler_2 (chosen_timer);
 	      calln (Qtimer_event_handler, chosen_timer);
 	      Vdeactivate_mark = old_deactivate_mark;
 	      timers_run++;
@@ -4848,6 +4858,8 @@ timer_check_2 (Lisp_Object timers, Lisp_Object idle_timers)
 struct timespec
 timer_check (void)
 {
+  stp_timer_check_begin ();
+
   struct timespec nexttime;
   Lisp_Object timers, idle_timers;
 
@@ -4877,6 +4889,9 @@ timer_check (void)
       nexttime = timer_check_2 (timers, idle_timers);
     }
   while (nexttime.tv_sec == 0 && nexttime.tv_nsec == 0);
+
+  if (stp_timer_check_end_enabled_p ())
+    stp_timer_check_end (timespectod (nexttime));
 
   return nexttime;
 }
@@ -10826,6 +10841,7 @@ read_key_sequence (Lisp_Object *keybuf, Lisp_Object prompt,
 		   bool fix_current_buffer, bool prevent_redisplay,
 		   bool disable_text_conversion_p)
 {
+  stp_read_key_sequence_begin ();
   specpdl_ref count = SPECPDL_INDEX ();
 
   /* How many keys there are in the current key sequence.  */
@@ -11818,6 +11834,7 @@ read_key_sequence (Lisp_Object *keybuf, Lisp_Object prompt,
     add_command_key (keybuf[t]);
   echo_update ();
 
+  stp_read_key_sequence_end_2 (t, keybuf);
   return t;
 }
 

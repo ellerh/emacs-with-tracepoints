@@ -44,6 +44,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "pdumper.h"
 #include "termhooks.h"		/* For struct terminal.  */
 #include "itree.h"
+#include "stp.h"
 #ifdef HAVE_WINDOW_SYSTEM
 #include TERM_HEADER
 #endif /* HAVE_WINDOW_SYSTEM */
@@ -5840,6 +5841,7 @@ garbage_collect (void)
 
   /* Record this function, so it appears on the profiler's backtraces.  */
   record_in_backtrace (QAutomatic_GC, 0, 0);
+  stp_gc_begin ();
 
   /* Don't keep undo information around forever.
      Do this early on, so it is no problem if the user quits.  */
@@ -5905,6 +5907,7 @@ garbage_collect (void)
   gc_in_progress = 1;
 
   /* Mark all the special slots that serve as the roots of accessibility.  */
+  stp_gc_mark ();
 
   struct gc_root_visitor visitor = { .visit = mark_object_root_visitor };
   visit_static_gc_roots (visitor);
@@ -5981,6 +5984,7 @@ garbage_collect (void)
 
   eassert (mark_stack_empty_p ());
 
+  stp_gc_sweep ();
   gc_sweep ();
 
   unmark_main_thread ();
@@ -6037,6 +6041,7 @@ garbage_collect (void)
       safe_run_hooks (Qpost_gc_hook);
       unbind_to (gc_count, Qnil);
     }
+  stp_gc_end ();
 }
 
 DEFUN ("garbage-collect", Fgarbage_collect, Sgarbage_collect, 0, 0, "",

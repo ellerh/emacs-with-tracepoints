@@ -43,6 +43,7 @@ along with GNU Emacs.  If not, see <https://www.gnu.org/licenses/>.  */
 #include "xwidget.h"
 #include "itree.h"
 #include "pdumper.h"
+#include "stp.h"
 
 #ifdef WINDOWSNT
 #include "w32heap.h"		/* for mmap_* */
@@ -2333,6 +2334,7 @@ set_buffer_internal_1 (register struct buffer *b)
    post_acquire_global_lock.  */
 void set_buffer_internal_2 (register struct buffer *b)
 {
+  stp_set_buffer_internal_2 (b);
   register struct buffer *old_buf;
   register Lisp_Object tail;
 
